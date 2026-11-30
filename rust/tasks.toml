@@ -1,0 +1,7 @@
+["lint:clippy"]
+description = "Lint with Clippy"
+run = "cargo clippy"
+
+["test:cargo"]
+description = "Run all tests with cargo test"
+run = "cargo test"
