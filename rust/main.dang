@@ -1,0 +1,71 @@
+"""
+Tasks for a Rust project
+"""
+type Rust {
+  let rustFiles(ws: Workspace!): Directory! {
+    ws.directory(
+      ".",
+      include: ["Cargo.toml", "Cargo.lock", "build.rs", "src"],
+      gitignore: true,
+    )
+  }
+
+  let cargo(
+    ws: Workspace!,
+    command: String!,
+    args: [String!]! = [],
+    components: [String!]! = [],
+  ): Container! {
+    let base = container
+      .from("rust:1-bookworm")
+      .withMountedCache("/cargo", cacheVolume("cargo-home"))
+      .withEnvVariable("CARGO_HOME", "/cargo")
+      .withMountedCache("/target", cacheVolume("cargo-${command}"))
+      .withEnvVariable("CARGO_TARGET_DIR", "/target")
+
+    # install toolchain
+    base = base
+      .withFile("/tmp/rust-toolchain.toml", ws.file("rust-toolchain.toml"))
+      .withWorkdir("/tmp")
+      .withExec(["sh", "-c", "rustup show active-toolchain || rustup toolchain install --no-self-update"])
+      .withoutFile("/tmp/rust-toolchain.toml")
+
+    if (!components.isEmpty) {
+      base = base.withExec(["rustup", "component", "add"] + components)
+    }
+
+    base
+      .withMountedDirectory("/app", rustFiles(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", command] + args)
+  }
+
+  """Check source with Clippy, denying warnings"""
+  pub clippy(ws: Workspace!): Void @check {
+    cargo(ws, "clippy", args: ["--", "--deny=warnings"], components: ["clippy"])
+      .sync
+
+    null
+  }
+
+  """Perform any possible automatic fixes with Clippy."""
+  pub clippyFix(ws: Workspace!): Changeset! @generate {
+    cargo(ws, "clippy", args: ["--fix", "--allow-no-vcs"], components: ["clippy"])
+      .directory("/app")
+      .changes(rustFiles(ws))
+  }
+
+  """Format source with rustfmt"""
+  pub fmt(ws: Workspace!): Changeset! @generate {
+    cargo(ws, "fmt", components: ["rustfmt"])
+      .directory("/app")
+      .changes(rustFiles(ws))
+  }
+
+  """Build a binary in release mode"""
+  pub release(ws: Workspace!, file: String! = "folks-are-human"): File! {
+    cargo(ws, "build", args: ["--release"])
+      .withExec(["cp", "/target/release/${file}", "/${file}"])
+      .file("/${file}")
+  }
+}
