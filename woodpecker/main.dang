@@ -39,7 +39,7 @@ type Config {
 }
 
 type WhenEvents {
-  when: [String!]! = ["push", "manual"]
+  event: [String!]! = ["push", "manual"]
 }
 
 type Step {
@@ -51,7 +51,7 @@ type Step {
 }
 
 type WhenMainBranch {
-  when: String! = "push"
+  event: String! = "push"
   branch: String! = "main"
 }
 
