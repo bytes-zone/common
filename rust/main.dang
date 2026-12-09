@@ -2,7 +2,7 @@
 Tasks for a Rust project
 """
 type Rust {
-  let rustFiles(ws: Workspace!): Directory! {
+  let src(ws: Workspace!): Directory! {
     ws.directory(
       ".",
       include: ["Cargo.toml", "Cargo.lock", "build.rs", "src"],
@@ -35,7 +35,7 @@ type Rust {
     }
 
     base
-      .withMountedDirectory("/app", rustFiles(ws))
+      .withMountedDirectory("/app", src(ws))
       .withWorkdir("/app")
       .withExec(["cargo", command] + args)
   }
@@ -52,20 +52,51 @@ type Rust {
   pub clippyFix(ws: Workspace!): Changeset! @generate {
     cargo(ws, "clippy", args: ["--fix", "--allow-no-vcs"], components: ["clippy"])
       .directory("/app")
-      .changes(rustFiles(ws))
+      .changes(src(ws))
   }
 
   """Format source with rustfmt"""
   pub fmt(ws: Workspace!): Changeset! @generate {
     cargo(ws, "fmt", components: ["rustfmt"])
       .directory("/app")
-      .changes(rustFiles(ws))
+      .changes(src(ws))
+  }
+
+  pub targets(ws: Workspace!): [String!] {
+    let manifest: CargoManifest = JSON.decode(cargo(ws, "read-manifest").stdout)
+
+    manifest
+      .targets
+      .filter { t => t.kind.contains("bin") }
+      .map { t => t.name }
+  }
+
+  pub defaultTarget(ws: Workspace!): String! {
+    let possibilities = targets(ws)
+    if (possibilities == null or possibilities.length == 0) {
+      raise "No target specified and none detected"
+    } else if (possibilities.length > 1) {
+      raise "More than one possible target found. Specify one."
+    }
+
+    possibilities[0]!
   }
 
   """Build a binary in release mode"""
-  pub release(ws: Workspace!, file: String! = "folks-are-human"): File! {
+  pub release(ws: Workspace!, target: String): File! {
+    target = target ?? defaultTarget(ws)
+
     cargo(ws, "build", args: ["--release"])
-      .withExec(["cp", "/target/release/${file}", "/${file}"])
-      .file("/${file}")
+      .withExec(["cp", "/target/release/${target}", "/${target}"])
+      .file("/${target}")
   }
+}
+
+type CargoManifest {
+  targets: [CargoTarget!]!
+}
+
+type CargoTarget {
+  kind: [String!]!
+  name: String!
 }
