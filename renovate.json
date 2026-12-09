@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Docker images referenced by container.from() in Dang modules",
+      "managerFilePatterns": [
+        "/(^|/)[^/]+\\.dang$/"
+      ],
+      "matchStrings": [
+        "\\.from\\(\"(?<depName>[^\"\\s]+):(?<currentValue>[^\"\\s]+)\"\\)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ]
+}
+
