@@ -1,0 +1,61 @@
+"""
+Generate a Woodpecker config for the project given the present targets
+"""
+type Woodpecker {
+  pub woodpecker(ws: Workspace!): Changeset! @generate {
+    let steps = [Step(
+      name: "Dagger check",
+      commands: ["dagger check"]
+    )]
+
+    let mainFunctions = ws.module(ws.main).functions
+
+    if (mainFunctions.contains("buildContainerImage")) {
+      steps += [Step(
+        name: "Build container image",
+        commands: ["dagger api call build-container-image"],
+      )]
+    }
+
+    if (mainFunctions.contains("deploy")) {
+      steps += [Step(
+        name: "Deploy",
+        commands: ["dagger api call deploy"],
+        when: [WhenMainBranch()]
+      )]
+    }
+
+    let config = Config(steps: steps)
+
+    ws
+      .withNewFile(".woodpecker/dagger.yaml", YAML.encode(config))
+      .changes(ws)
+  }
+}
+
+type Config {
+  when: WhenEvents! = WhenEvents()
+  steps: [Step!]!
+}
+
+type WhenEvents {
+  when: [String!]! = ["push", "manual"]
+}
+
+type Step {
+  name: String!
+  image: String! = "registry.dagger.io/engine:${version.split("+")[0]}"
+  environment: Environment! = Environment()
+  commands: [String!]!
+  when: [WhenMainBranch]! = []
+}
+
+type WhenMainBranch {
+  when: String! = "push"
+  branch: String! = "main"
+}
+
+type Environment {
+  DAGGER_ENGINE: String! = "tcp://host.containers.internal:1234"
+  DAGGER_NO_NAG: String! = "1"
+}
