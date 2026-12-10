@@ -1,0 +1,68 @@
+"""
+Manage Renovate and renovate.json
+"""
+type Renovate {
+  automergePackageNames: String! = "*"
+  automerge: Boolean! = false
+
+  pub config(ws: Workspace!): Changeset! @generate {
+    ws.withNewFile(
+      "renovate.json",
+      """
+        {
+          "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+          "extends": [
+            "config:recommended"
+          ],
+          "packageRules": [
+            {
+              "matchPackageNames": ["${automergePackageNames}"],
+              "automerge": ${automerge},
+              "automergeType": "branch"
+            }
+          ],
+          "customManagers": [
+            {
+              "customType": "regex",
+              "description": "Update Docker images referenced by container.from() in Dang modules",
+              "managerFilePatterns": [
+                "/(^|/)[^/]+\\\\.dang$/"
+              ],
+              "matchStrings": [
+                "\\\\.from\\\\(\\"(?<depName>[^\\"\\\\s]+):(?<currentValue>[^\\"\\\\s]+)\\"\\\\)"
+              ],
+              "datasourceTemplate": "docker",
+              "versioningTemplate": "docker"
+            },
+            {
+              "customType": "regex",
+              "description": "Update git tag refs in dagger.lock (git-latest entries)",
+              "managerFilePatterns": [
+                "/(^|/)dagger\\\\.lock$/"
+              ],
+              "matchStrings": [
+                "\\\\[\\"\\",\\"git-latest\\",\\\\[\\"(?<depName>github\\\\.com/[^\\"]+)\\"(?:,\\\\[[^\\\\]]*\\\\])?\\\\],\\"refs/tags/(?<currentValue>[^\\"]+)\\"\\\\]"
+              ],
+              "packageNameTemplate": "https://{{{depName}}}",
+              "datasourceTemplate": "git-tags",
+              "versioningTemplate": "semver"
+            },
+            {
+              "customType": "regex",
+              "description": "Update git commit pins in dagger.lock (git-sha entries)",
+              "managerFilePatterns": [
+                "/(^|/)dagger\\\\.lock$/"
+              ],
+              "matchStrings": [
+                "\\\\[\\"\\",\\"git-sha\\",\\\\[\\"(?<depName>github\\\\.com/[^\\"]+)\\",\\"(?:refs/heads/|refs/tags/)?(?<currentValue>[^\\"]+)\\"\\\\],\\"(?<currentDigest>[0-9a-f]{7,40})\\"\\\\]"
+              ],
+              "packageNameTemplate": "https://{{{depName}}}",
+              "datasourceTemplate": "git-refs",
+              "versioningTemplate": "semver"
+            }
+          ]
+        }
+      """
+    ).changes(ws)
+  } 
+}
