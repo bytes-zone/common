@@ -3,10 +3,19 @@
   "extends": [
     "config:recommended"
   ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "*"
+      ],
+      "automerge": true,
+      "automergeType": "branch"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update Docker images referenced by container.from() in Dang modules",
+      "description": "Update Docker images referenced by container.from() in Dang modules.",
       "managerFilePatterns": [
         "/(^|/)[^/]+\\.dang$/"
       ],
@@ -18,4 +27,3 @@
     }
   ]
 }
-

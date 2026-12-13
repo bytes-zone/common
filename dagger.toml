@@ -1,0 +1,5 @@
+[modules.renovate]
+source = "renovate"
+
+[modules.renovate.settings]
+automerge = true

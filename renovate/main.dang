@@ -2,67 +2,89 @@
 Manage Renovate and renovate.json
 """
 type Renovate {
+  extends: [String!]! = ["config:recommended"]
   automergePackageNames: String! = "*"
   automerge: Boolean! = false
 
   pub config(ws: Workspace!): Changeset! @generate {
+    let config = Config(extends: extends)
+
+    if (automerge) {
+      config.packageRules += [PackageRule(
+        matchPackageNames: [automergePackageNames],
+        automerge: true
+      )]
+    }
+
+    if (!ws.glob("**/*.dang").isEmpty) {
+      config.customManagers += [RegexManager(
+        description: "Update Docker images referenced by container.from() in Dang modules.",
+        managerFilePatterns: [`/(^|/)[^/]+\.dang$/`],
+        matchStrings: [`\.from\("(?<depName>[^"\s]+):(?<currentValue>[^"\s]+)"\)`],
+        datasourceTemplate: "docker",
+        versioningTemplate: "docker",
+      )]
+    }
+
+    if (!ws.glob("dagger.lock").isEmpty) {
+      config.customManagers += [
+        RegexManager(
+          description: "Update git tag refs in dagger.lock (git-latest entries).",
+          managerFilePatterns: [
+            `/(^|/)dagger\.lock$/`
+          ],
+          matchStrings: [
+            `\["","git-latest",\["(?<depName>github\.com/[^"]+)"(?:,\[[^\]]*\])?\],"refs/tags/(?<currentValue>[^"]+)"\]`
+          ],
+          packageNameTemplate: "https://{{{depName}}}",
+          datasourceTemplate: "git-tags",
+          versioningTemplate: "semver"
+        ),
+        RegexManager(
+          description: "Update git commit pins in dagger.lock (git-sha entries).",
+          managerFilePatterns: [
+            `/(^|/)dagger\\\\.lock$/`
+          ],
+          matchStrings: [
+            `\["","git-sha",\[""(?<depName>github\.com/[^""]+)"",""(?:refs/heads/|refs/tags/)?(?<currentValue>[^""]+)""\],""(?<currentDigest>[0-9a-f]{7,40})""\]`
+          ],
+          packageNameTemplate: "https://{{{depName}}}",
+          datasourceTemplate: "git-refs",
+          versioningTemplate: "semver"
+        )
+      ]
+    }
+
     ws.withNewFile(
       "renovate.json",
-      """
-        {
-          "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-          "extends": [
-            "config:recommended"
-          ],
-          "packageRules": [
-            {
-              "matchPackageNames": ["${automergePackageNames}"],
-              "automerge": ${automerge},
-              "automergeType": "branch"
-            }
-          ],
-          "customManagers": [
-            {
-              "customType": "regex",
-              "description": "Update Docker images referenced by container.from() in Dang modules",
-              "managerFilePatterns": [
-                "/(^|/)[^/]+\\\\.dang$/"
-              ],
-              "matchStrings": [
-                "\\\\.from\\\\(\\"(?<depName>[^\\"\\\\s]+):(?<currentValue>[^\\"\\\\s]+)\\"\\\\)"
-              ],
-              "datasourceTemplate": "docker",
-              "versioningTemplate": "docker"
-            },
-            {
-              "customType": "regex",
-              "description": "Update git tag refs in dagger.lock (git-latest entries)",
-              "managerFilePatterns": [
-                "/(^|/)dagger\\\\.lock$/"
-              ],
-              "matchStrings": [
-                "\\\\[\\"\\",\\"git-latest\\",\\\\[\\"(?<depName>github\\\\.com/[^\\"]+)\\"(?:,\\\\[[^\\\\]]*\\\\])?\\\\],\\"refs/tags/(?<currentValue>[^\\"]+)\\"\\\\]"
-              ],
-              "packageNameTemplate": "https://{{{depName}}}",
-              "datasourceTemplate": "git-tags",
-              "versioningTemplate": "semver"
-            },
-            {
-              "customType": "regex",
-              "description": "Update git commit pins in dagger.lock (git-sha entries)",
-              "managerFilePatterns": [
-                "/(^|/)dagger\\\\.lock$/"
-              ],
-              "matchStrings": [
-                "\\\\[\\"\\",\\"git-sha\\",\\\\[\\"(?<depName>github\\\\.com/[^\\"]+)\\",\\"(?:refs/heads/|refs/tags/)?(?<currentValue>[^\\"]+)\\"\\\\],\\"(?<currentDigest>[0-9a-f]{7,40})\\"\\\\]"
-              ],
-              "packageNameTemplate": "https://{{{depName}}}",
-              "datasourceTemplate": "git-refs",
-              "versioningTemplate": "semver"
-            }
-          ]
-        }
-      """
+      JSON.encode(
+        config,
+        indent: "  ",
+        escapeHTML: false,
+      )
     ).changes(ws)
   } 
+}
+
+type Config {
+  schema: String! @JSON.field(name: "$schema") = "https://docs.renovatebot.com/renovate-schema.json" 
+  extends: [String!]!
+  packageRules: [PackageRule!]! @JSON.field(omitEmpty: true) = []
+  customManagers: [RegexManager!]! = []
+}
+
+type PackageRule {
+  matchPackageNames: [String!]!
+  automerge: Boolean!
+  automergeType: String! = "branch"
+}
+
+type RegexManager {
+  customType: String! = "regex"
+  description: String!
+  managerFilePatterns: [String!]!
+  matchStrings: [String!]!
+  packageNameTemplate: String @JSON.field(omitNull: true)
+  datasourceTemplate: String!
+  versioningTemplate: String!
 }
