@@ -43,10 +43,10 @@ type Renovate {
         RegexManager(
           description: "Update git commit pins in dagger.lock (git-sha entries).",
           managerFilePatterns: [
-            `/(^|/)dagger\\\\.lock$/`
+            `/(^|/)dagger\.lock$/`
           ],
           matchStrings: [
-            `\["","git-sha",\[""(?<depName>github\.com/[^""]+)"",""(?:refs/heads/|refs/tags/)?(?<currentValue>[^""]+)""\],""(?<currentDigest>[0-9a-f]{7,40})""\]`
+            `\["","git-sha",\["(?<depName>github\.com/[^"]+)","(?:refs/heads/|refs/tags/)?(?<currentValue>[^"]+)"\],"(?<currentDigest>[0-9a-f]{7,40})"\]`
           ],
           packageNameTemplate: "https://{{{depName}}}",
           datasourceTemplate: "git-refs",
