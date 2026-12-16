@@ -1,0 +1,42 @@
+"""
+Build artifacts with esbuild.
+"""
+type Esbuild {
+  """Where the frontend source lives"""
+  sourceIncludes: [String!]! = ["src/**/*.js", "src/**/*.ts", "src/**/*.css"]
+  """What entrypoints to build from"""
+  entrypoints: [String!]!
+  """Whether to produce a bundle"""
+  bundle: Boolean! = true
+  """Whether to minify output"""
+  minify: Boolean! = true
+  """Whether to produce sourcemaps"""
+  sourcemap: Boolean! = true
+  """Any extra args to the esbuild invocation"""
+  extraArgs: [String!]! = []
+
+  pub build(ws: Workspace!): Directory! {
+    let args = extraArgs + ["--outdir=/dist"]
+    if (bundle) { args += ["--bundle"] }
+    if (minify) { args += ["--minify"] }
+    if (sourcemap) { args += ["--sourcemap"] }
+    args += entrypoints.map { ep => "/app/${ep}" }
+
+    container
+      .from("node:26.14.0-alpine3.25")
+      .withMountedDirectory(
+        "/app",
+        ws.directory(
+          "/",
+          include: [
+            "package.json",
+            "package-lock.json",
+          ] + sourceIncludes,
+        )
+      )
+      .withWorkdir("/app")
+      .withExec(["npm", "ci"])
+      .withExec(["node_modules/.bin/esbuild"] + args)
+      .directory("/dist")
+  }
+}

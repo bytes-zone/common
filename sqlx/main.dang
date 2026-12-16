@@ -1,0 +1,36 @@
+"""
+Work with sqlx, the async SQL toolkit for Rust
+"""
+type Sqlx {
+  """Where migration SQL files are stored."""
+  migrationsPath: String! = "migrations"
+  """What database to connect to."""
+  databaseUrl: String!
+  """The service to run operations on."""
+  database: Service!
+
+  let sqlxEnv(ws: Workspace!): Container! {
+    rust.cargo(ws)
+      .withExec(["cargo", "install", "sqlx-cli"])
+      .withServiceBinding("postgres", database)
+      .withEnvVariable("DATABASE_URL", databaseUrl)
+  }
+
+  pub migrate(ws: Workspace!): Container! {
+    sqlxEnv(ws)
+      .withMountedDirectory("/app/migrations", ws.directory(migrationsPath))
+      .withWorkdir("/app")
+      .withExec(["cargo", "sqlx", "migrate", "run"])
+  }
+
+  pub prepare(ws: Workspace!): Changeset! @generate {
+    let src = ws.directory(".sqlx")
+
+    sqlxEnv(ws)
+      .withMountedDirectory("/app", rust(additionalSourcePaths: ["migrations"]).src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "sqlx", "prepare", "--", "--tests"])
+      .directory("/app/.sqlx")
+      .changes(src)
+  }
+}

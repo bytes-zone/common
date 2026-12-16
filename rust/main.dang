@@ -2,25 +2,39 @@
 Tasks for a Rust project
 """
 type Rust {
-  let src(ws: Workspace!): Directory! {
+  """Environment for `cargo build` and other tasks that don't run the code."""
+  pub buildEnvFile: File
+  """Environment for `cargo test`."""
+  pub testEnvFile: File
+  """Additional directories to include in project source (e.g. migrations, media)"""
+  pub additionalSourcePaths: [String!]! = []
+  """Test services. They will be called `svc-0`, `svc-1`, etc."""
+  pub testServices: [Service!]! = []
+
+  pub src(ws: Workspace!): Directory! {
     ws.directory(
       ".",
-      include: ["Cargo.toml", "Cargo.lock", "build.rs", "src"],
+      include: ["Cargo.toml", "Cargo.lock", "build.rs", "src"] + additionalSourcePaths,
       gitignore: true,
     )
   }
 
-  let cargo(
+  pub cargo(
     ws: Workspace!,
-    command: String!,
-    args: [String!]! = [],
     components: [String!]! = [],
+    envFile: EnvFile = null,
   ): Container! {
     let base = container
       .from("rust:1-bookworm")
+
+    # install environment
+    if (envFile != null) { base = base.withEnvFileVariables(envFile) }
+      
+    # set up caches
+    base = base
       .withMountedCache("/cargo", cacheVolume("cargo-home"))
       .withEnvVariable("CARGO_HOME", "/cargo")
-      .withMountedCache("/target", cacheVolume("cargo-${command}"))
+      .withMountedCache("/target", cacheVolume("cargo-target"))
       .withEnvVariable("CARGO_TARGET_DIR", "/target")
 
     # install toolchain
@@ -31,18 +45,18 @@ type Rust {
       .withoutFile("/tmp/rust-toolchain.toml")
 
     if (!components.isEmpty) {
-      base = base.withExec(["rustup", "component", "add"] + components)
+      base = base.withExec(["rustup", "component", "add"] + components.sort)
     }
 
     base
-      .withMountedDirectory("/app", src(ws))
-      .withWorkdir("/app")
-      .withExec(["cargo", command] + args)
   }
 
   """Check source with Clippy, denying warnings"""
   pub clippy(ws: Workspace!): Void @check {
-    cargo(ws, "clippy", args: ["--", "--deny=warnings"], components: ["clippy"])
+    cargo(ws, components: ["clippy"], envFile: buildEnvFile.asEnvFile)
+      .withMountedDirectory("/app", src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "clippy", "--", "--deny=warnings"])
       .sync
 
     null
@@ -50,20 +64,47 @@ type Rust {
 
   """Perform any possible automatic fixes with Clippy."""
   pub clippyFix(ws: Workspace!): Changeset! @generate {
-    cargo(ws, "clippy", args: ["--fix", "--allow-no-vcs"], components: ["clippy"])
+    cargo(ws, components: ["clippy"], envFile: buildEnvFile.asEnvFile)
+      .withMountedDirectory("/app", src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "clippy", "--fix", "--allow-no-vcs"])
       .directory("/app")
       .changes(src(ws))
   }
 
   """Format source with rustfmt"""
   pub fmt(ws: Workspace!): Changeset! @generate {
-    cargo(ws, "fmt", components: ["rustfmt"])
+    cargo(ws, components: ["rustfmt"])
+      .withMountedDirectory("/app", src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "fmt"])
       .directory("/app")
       .changes(src(ws))
   }
 
-  pub targets(ws: Workspace!): [String!] {
-    let manifest: CargoManifest = JSON.decode(cargo(ws, "read-manifest").stdout)
+  """Run `cargo test`"""
+  pub test(ws: Workspace!): Void @check {
+    let base = cargo(ws, envFile: testEnvFile.asEnvFile)
+
+    testServices.each { svc, i => base = base.withServiceBinding("svc-${i}", svc) }
+
+    base
+      .withMountedDirectory("/app", src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "test"])
+      .sync
+
+    null
+  }
+
+  let targets(ws: Workspace!): [String!] {
+    let manifest: CargoManifest = JSON.decode(
+      cargo(ws)
+        .withMountedDirectory("/app", src(ws))
+        .withWorkdir("/app")
+        .withExec(["cargo", "read-manifest"])
+        .stdout
+    )
 
     manifest
       .targets
@@ -71,7 +112,7 @@ type Rust {
       .map { t => t.name }
   }
 
-  pub defaultTarget(ws: Workspace!): String! {
+  let defaultTarget(ws: Workspace!): String! {
     let possibilities = targets(ws)
     if (possibilities == null or possibilities.length == 0) {
       raise "No target specified and none detected"
@@ -86,7 +127,10 @@ type Rust {
   pub release(ws: Workspace!, target: String): File! {
     target = target ?? defaultTarget(ws)
 
-    cargo(ws, "build", args: ["--release"])
+    cargo(ws, components: ["clippy"], envFile: buildEnvFile.asEnvFile)
+      .withMountedDirectory("/app", src(ws))
+      .withWorkdir("/app")
+      .withExec(["cargo", "build", "--release"])
       .withExec(["cp", "/target/release/${target}", "/${target}"])
       .file("/${target}")
   }
