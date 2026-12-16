@@ -9,5 +9,5 @@ steps:
         DAGGER_ENGINE: tcp://host.containers.internal:1234
         DAGGER_NO_NAG: "1"
       commands:
-        - dagger check --progress logs
+        - dagger check --progress plain
       when: []

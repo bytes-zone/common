@@ -5,7 +5,7 @@ type Woodpecker {
   pub woodpecker(ws: Workspace!): Changeset! @generate {
     let steps = [Step(
       name: "Check",
-      commands: ["dagger check --progress logs"],
+      commands: ["dagger check --progress plain"],
     )]
 
     if (!ws.main.isEmpty and ws.module(ws.main).functions.contains("deploy")) {
