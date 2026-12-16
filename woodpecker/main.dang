@@ -53,10 +53,10 @@ type WhenMainBranch {
 type Environment {
   DAGGER_ENGINE: String! = "tcp://host.containers.internal:1234"
   DAGGER_NO_NAG: String! = "1"
-  GHCR_USERNAME: SecretRef @JSON.field(omitNull: true)
-  GHCR_PASSWORD: SecretRef @JSON.field(omitNull: true)
+  GHCR_USERNAME: FromSecret @JSON.field(omitNull: true)
+  GHCR_PASSWORD: FromSecret @JSON.field(omitNull: true)
 }
 
-type SecretRef {
+type FromSecret {
   from_secret: String!
 }
