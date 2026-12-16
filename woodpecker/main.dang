@@ -2,16 +2,18 @@
 Generate a Woodpecker config for the project given the present targets
 """
 type Woodpecker {
+  progress: String! = "auto"
+
   pub woodpecker(ws: Workspace!): Changeset! @generate {
     let steps = [Step(
       name: "Check",
-      commands: ["dagger check --progress plain"],
+      commands: ["dagger check --progress ${progress}"],
     )]
 
     if (!ws.main.isEmpty and ws.module(ws.main).functions.contains("deploy")) {
       steps += [Step(
         name: "Deploy",
-        commands: ["dagger call deploy --progress logs"],
+        commands: ["dagger call deploy --progress ${progress}"],
         when: [WhenMainBranch()],
         environment: Environment(
           GHCR_USERNAME: FromSecret("ghcr_username"),
