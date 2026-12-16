@@ -8,7 +8,7 @@ type Woodpecker {
       commands: ["dagger check"]
     )]
 
-    if (ws.module(ws.main).functionsmainFunctions.contains("deploy")) {
+    if (ws.module(ws.main).functions.contains("deploy")) {
       steps += [Step(
         name: "Deploy",
         commands: ["dagger call deploy"],
