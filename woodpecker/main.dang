@@ -8,20 +8,15 @@ type Woodpecker {
       commands: ["dagger check"]
     )]
 
-    let mainFunctions = ws.module(ws.main).functions
-
-    if (mainFunctions.contains("buildContainerImage")) {
-      steps += [Step(
-        name: "Build container image",
-        commands: ["dagger api call build-container-image"],
-      )]
-    }
-
-    if (mainFunctions.contains("deploy")) {
+    if (ws.module(ws.main).functionsmainFunctions.contains("deploy")) {
       steps += [Step(
         name: "Deploy",
-        commands: ["dagger api call deploy"],
-        when: [WhenMainBranch()]
+        commands: ["dagger call deploy"],
+        when: [WhenMainBranch()],
+        environment: Environment(
+          GHCR_USERNAME: FromSecret("ghcr_username")
+          GHCR_PASSWORD: FromSecret("ghcr_password")
+        )
       )]
     }
 
@@ -47,7 +42,7 @@ type Step {
   image: String! = "registry.dagger.io/engine:${version.split("+")[0]}"
   environment: Environment! = Environment()
   commands: [String!]!
-  when: [WhenMainBranch]! = []
+  when: [WhenMainBranch]! @JSON.field(omitEmpty: true) = []
 }
 
 type WhenMainBranch {
@@ -58,4 +53,10 @@ type WhenMainBranch {
 type Environment {
   DAGGER_ENGINE: String! = "tcp://host.containers.internal:1234"
   DAGGER_NO_NAG: String! = "1"
+  GHCR_USERNAME: SecretRef @JSON.field(omitNull: true)
+  GHCR_PASSWORD: SecretRef @JSON.field(omitNull: true)
+}
+
+type SecretRef {
+  from_secret: String!
 }
