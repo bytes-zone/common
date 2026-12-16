@@ -3,3 +3,6 @@ source = "renovate"
 
 [modules.renovate.settings]
 automerge = true
+
+[modules.woodpecker]
+source = "woodpecker"

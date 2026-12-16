@@ -4,18 +4,18 @@ Generate a Woodpecker config for the project given the present targets
 type Woodpecker {
   pub woodpecker(ws: Workspace!): Changeset! @generate {
     let steps = [Step(
-      name: "Dagger check",
-      commands: ["dagger check"]
+      name: "Check",
+      commands: ["dagger check --progress logs"],
     )]
 
-    if (ws.module(ws.main).functions.contains("deploy")) {
+    if (!ws.main.isEmpty and ws.module(ws.main).functions.contains("deploy")) {
       steps += [Step(
         name: "Deploy",
-        commands: ["dagger call deploy"],
+        commands: ["dagger call deploy --progress logs"],
         when: [WhenMainBranch()],
         environment: Environment(
-          GHCR_USERNAME: FromSecret("ghcr_username")
-          GHCR_PASSWORD: FromSecret("ghcr_password")
+          GHCR_USERNAME: FromSecret("ghcr_username"),
+          GHCR_PASSWORD: FromSecret("ghcr_password"),
         )
       )]
     }
@@ -53,8 +53,8 @@ type WhenMainBranch {
 type Environment {
   DAGGER_ENGINE: String! = "tcp://host.containers.internal:1234"
   DAGGER_NO_NAG: String! = "1"
-  GHCR_USERNAME: FromSecret @JSON.field(omitNull: true)
-  GHCR_PASSWORD: FromSecret @JSON.field(omitNull: true)
+  GHCR_USERNAME: FromSecret @YAML.field(omitEmpty: true)
+  GHCR_PASSWORD: FromSecret @YAML.field(omitEmpty: true)
 }
 
 type FromSecret {
