@@ -3,6 +3,7 @@ source = "renovate"
 
 [modules.renovate.settings]
 automerge = true
+extends = ["config:recommended", "github>bytes-zone/common//renovate/oxfmt"]
 
 [modules.woodpecker]
 source = "woodpecker"

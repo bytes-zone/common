@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the default oxfmt version in the oxfmt module.",
+      "managerFilePatterns": ["/(^|/)oxfmt/main\\.dang$/"],
+      "matchStrings": ["pub version: String! = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "oxc-project/oxc",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^oxfmt_v(?<version>.+)$",
+      "versioningTemplate": "semver"
+    }
+  ]
+}
