@@ -24,6 +24,10 @@ type Renovate {
       config.extends += ["github>bytes-zone/common//renovate/dagger-lock"]
     }
 
+    if (!ws.glob("**/dagger-module.toml").isEmpty) {
+      config.extends += ["github>bytes-zone/common//renovate/dagger-module"]
+    }
+
     ws.withNewFile(
       "renovate.json",
       JSON.encode(

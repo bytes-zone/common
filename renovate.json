@@ -3,7 +3,8 @@
   "extends": [
     "config:recommended",
     "github>bytes-zone/common//renovate/dagger-docker-images",
-    "github>bytes-zone/common//renovate/dagger-lock"
+    "github>bytes-zone/common//renovate/dagger-lock",
+    "github>bytes-zone/common//renovate/dagger-module"
   ],
   "packageRules": [
     {
