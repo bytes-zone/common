@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the default typos version in the typos module.",
+      "managerFilePatterns": ["/(^|/)typos/main\\.dang$/"],
+      "matchStrings": ["pub version: String! = \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "crate-ci/typos",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver"
+    }
+  ]
+}
