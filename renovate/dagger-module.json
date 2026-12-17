@@ -10,5 +10,11 @@
       "datasourceTemplate": "docker",
       "versioningTemplate": "semver"
     }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["registry.dagger.io/engine"],
+      "allowedVersions": "!/gpu$/"
+    }
   ]
 }
