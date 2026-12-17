@@ -11,7 +11,8 @@ type Oxfmt {
       # Dagger writes these in most of my repos. It does a fine job but it's not
       # exactly what oxfmt likes. Instead of forcing the format, it's just
       # easier to ignore these files by default.
-      exclude: [".woodpecker", "renovate.json"]
+      exclude: [".woodpecker", "renovate.json"],
+      gitignore: true,
     )
 
     let binArch = case (defaultPlatform) {

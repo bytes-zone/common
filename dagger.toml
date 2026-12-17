@@ -15,3 +15,6 @@ module = "dang-sdk"
 
 [sdks.dang.scopes.oxfmt]
 is-module = true
+
+[modules.oxfmt]
+source = "oxfmt"
