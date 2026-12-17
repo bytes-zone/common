@@ -10,4 +10,3 @@ steps:
         DAGGER_NO_NAG: "1"
       commands:
         - dagger check --progress auto
-      when: []

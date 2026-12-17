@@ -44,7 +44,7 @@ type Step {
   image: String! = "registry.dagger.io/engine:${version.split("+")[0]}"
   environment: Environment! = Environment()
   commands: [String!]!
-  when: [WhenMainBranch]! @JSON.field(omitEmpty: true) = []
+  when: [WhenMainBranch]! @YAML.field(omitEmpty: true) = []
 }
 
 type WhenMainBranch {
