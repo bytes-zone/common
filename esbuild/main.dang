@@ -23,7 +23,7 @@ type Esbuild {
     args += entrypoints.map { ep => "/app/${ep}" }
 
     container
-      .from("node:26.14.0-alpine3.25")
+      .from("node:26.15.0-alpine3.25")
       .withMountedDirectory(
         "/app",
         ws.directory(
