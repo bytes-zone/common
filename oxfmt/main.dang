@@ -1,0 +1,37 @@
+"""
+Format files with oxfmt
+"""
+type Oxfmt {
+  """Version of oxfmt to use"""
+  pub version: String! = "0.83.0"
+
+  pub oxfmt(ws: Workspace!): Changeset! @generate {
+    let toCheck = ws.directory(
+      ".",
+      # Dagger writes these in most of my repos. It does a fine job but it's not
+      # exactly what oxfmt likes. Instead of forcing the format, it's just
+      # easier to ignore these files by default.
+      exclude: [".woodpecker", "renovate.json"]
+    )
+
+    let binArch = case (defaultPlatform) {
+      "linux/arm64" => "aarch64",
+      "linux/amd64" => "x86_64",
+      else => raise "Can't get oxfmt arch for ${defaultPlatform}"
+    }
+    let binName = "oxfmt-${binArch}-unknown-linux-musl"
+
+    let bin =
+      http("https://github.com/oxc-project/oxc/releases/download/oxfmt_v${version}/${binName}.tar.gz")
+        .extract
+        .file(binName)
+
+    container
+      .withMountedFile("/bin/oxfmt", bin)
+      .withMountedDirectory("/src", toCheck)
+      .withWorkdir("/src")
+      .withExec(["/bin/oxfmt", "--write"])
+      .directory("/src")
+      .changes(toCheck)
+  }
+}
