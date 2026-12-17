@@ -8,13 +8,7 @@
       "matchStrings": ["engineVersion\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "registry.dagger.io/engine",
       "datasourceTemplate": "docker",
-      "versioningTemplate": "semver"
-    }
-  ],
-  "packageRules": [
-    {
-      "matchPackageNames": ["registry.dagger.io/engine"],
-      "allowedVersions": "!/gpu$/"
+      "versioningTemplate": "regex:v?^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(-beta\\.(?<prerelease>\\d+))?$"
     }
   ]
 }
