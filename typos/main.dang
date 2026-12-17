@@ -1,0 +1,28 @@
+"""
+Check for typos with typos
+"""
+type Typos {
+  pub version: String! = "1.53.0"
+
+  pub typos(ws: Workspace!): Void @check {
+    let binArch = case (defaultPlatform) {
+      "linux/arm64" => "aarch64",
+      "linux/amd64" => "x86_64",
+      else => raise "Can't get typos arch for ${defaultPlatform}"
+    }
+
+    let bin =
+      http("https://github.com/crate-ci/typos/releases/download/v${version}/typos-v${version}-${binArch}-unknown-linux-musl.tar.gz")
+        .extract
+        .file("typos")
+
+    container
+      .withMountedFile("/bin/typos", bin)
+      .withMountedDirectory("/src", ws.directory(".", gitignore: true))
+      .withWorkdir("/src")
+      .withExec(["/bin/typos"])
+      .sync
+
+    null
+  }
+}

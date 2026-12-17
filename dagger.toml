@@ -19,3 +19,9 @@ is-module = true
 
 [modules.oxfmt]
 source = "oxfmt"
+
+[sdks.dang.scopes.typos]
+is-module = true
+
+[modules.typos]
+source = "typos"
