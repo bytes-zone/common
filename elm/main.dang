@@ -1,0 +1,99 @@
+"""Build Elm projects"""
+type Elm {
+  """Where to look for Elm source files"""
+  sourceLocations: [String!]! = ["src"]
+  """Where to allow elm-test to autodiscover tests"""
+  testLocations: [String!]! = ["tests"]
+
+  let compiler(ws: Workspace!): File! {
+    let elmJson: ElmJson = JSON.decode(ws.file("elm.json").contents)
+
+    let filename = case (defaultPlatform) {
+      "linux/arm64" =>
+        if (elmJson.elmVersion == "0.19.1") {
+          "binary-for-linux-64-bit"
+        } else {
+          "elm-${elmJson.elmVersion}-linux-arm"
+        },
+      "linux/amd64" =>
+        if (elmJson.elmVersion == "0.19.1") {
+          "binary-for-linux-64-bit"
+        } else {
+          "elm-${elmJson.elmVersion}-linux-x64"
+        },
+      else => raise "Unsupported platform for the Elm module: ${defaultPlatform}"
+    }
+
+    container
+      .from("alpine:3.25.1")
+      .withMountedFile(
+        "/elm.gz",
+        http("https://github.com/elm/compiler/releases/download/${elmJson.elmVersion}/${filename}.gz"),
+      )
+      .withExec(["gunzip", "-k", "/elm.gz"])
+      .withExec(["chmod", "+x", "/elm"])
+      .file("/elm")
+  }
+
+  """Build an Elm project"""
+  pub make(ws: Workspace!, entrypoint: String!, output: Output, mode: Mode): File! {
+    let args = ["elm", "make", entrypoint]
+
+    if (mode == Mode.DEBUG) {
+      args += ["--debug"]
+    } else if (mode == Mode.OPTIMIZE) {
+      args += ["--optimize"]
+    }
+
+    let outLoc = case (output) {
+      Output.HTML => "dist/index.html",
+      Output.JS => "dist/app.js",
+      else => raise "Unknown output style ${output}"
+    }
+    args += ["--output=${outLoc}"]
+
+    container
+      .from("alpine:3.25.1")
+      .withMountedFile("/bin/elm", compiler(ws))
+      .withMountedDirectory("/app", ws.directory(
+        ".",
+        include: ["elm.json"] + sourceLocations,
+        gitignore: true,
+      ))
+      .withMountedCache("/app/elm-stuff", cacheVolume("elm-stuff"))
+      .withWorkdir("/app")
+      .withExec(args)
+      .file(outLoc)
+  }
+
+  """Run elm-test using the versions pinned with npm"""
+  pub test(ws: Workspace!): Void @check {
+    container
+      .from("node:26.15.1-alpine3.24")
+      .withMountedFile("/bin/elm", compiler(ws))
+      .withMountedDirectory(
+        "/app",
+        ws.directory(
+          ".",
+          include: ["package.json", "package-lock.json", "elm.json"] + sourceLocations + testLocations,
+          gitignore: true,
+        )
+      )
+      .withMountedCache("/app/elm-stuff", cacheVolume("elm-stuff"))
+      .withMountedCache("/app/node_modules", cacheVolume("node_modules"))
+      .withWorkdir("/app")
+      .withExec(["npm", "ci"])
+      .withExec(["./node_modules/.bin/elm-test"])
+      .sync
+
+    null
+  }
+}
+
+enum Output { HTML JS }
+
+enum Mode { DEBUG OPTIMIZE }
+
+type ElmJson {
+  elmVersion: String! @JSON.field(name: "elm-version")
+}
