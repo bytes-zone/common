@@ -6,8 +6,8 @@
       "description": "Update the Dagger engine version in dagger-module.toml.",
       "managerFilePatterns": ["/(^|/)dagger-module\\.toml$/"],
       "matchStrings": ["engineVersion\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "registry.dagger.io/engine",
-      "datasourceTemplate": "docker",
+      "depNameTemplate": "dagger/dagger",
+      "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
     }
   ]
