@@ -3,7 +3,7 @@ Format files with oxfmt
 """
 type Oxfmt {
   """Version of oxfmt to use"""
-  pub version: String! = "0.83.0"
+  pub version: String! = "0.84.0"
 
   pub oxfmt(ws: Workspace!): Changeset! @generate {
     let toCheck = ws.directory(
