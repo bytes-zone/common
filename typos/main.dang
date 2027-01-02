@@ -2,7 +2,7 @@
 Check for typos with typos
 """
 type Typos {
-  pub version: String! = "1.54.0"
+  pub version: String! = "1.54.1"
 
   pub typos(ws: Workspace!): Void @check {
     let binArch = case (defaultPlatform) {
